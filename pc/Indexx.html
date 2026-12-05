@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mi Primera PC — Juego 2D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+      padding: clamp(10px, 3vw, 22px);
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 45%, #dcfce7 100%);
+      color: #0f172a;
+      text-align: center;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    .oculto { display: none !important; }
+
+    .pagina-activa {
+      animation: pasarPagina 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: left center;
+    }
+    @keyframes pasarPagina {
+      0% { opacity: 0; transform: perspective(950px) rotateY(-15deg) translateX(26px); }
+      100% { opacity: 1; transform: perspective(950px) rotateY(0deg) translateX(0); }
+    }
+
+    .tarjeta, .cabecera, .pagina-juego, .mensajes {
+      width: 100%;
+      max-width: 920px;
+      margin: 12px auto;
+      background: #ffffff;
+      border: 3.5px solid #0f172a;
+      border-radius: 24px;
+      padding: clamp(14px, 3.2vw, 22px);
+      box-shadow: 0 7px 0 #0f172a;
+    }
+
+    .badge-store {
+      display: inline-block;
+      background: #fde047;
+      border: 2.5px solid #0f172a;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .titulo {
+      color: #ea580c;
+      font-size: clamp(24px, 6vw, 40px);
+      margin: 8px 0 6px;
+      line-height: 1.12;
+      text-shadow: 2px 2px 0 #fef08a;
+    }
+
+    .subtitulo {
+      margin: 0 auto 12px;
+      max-width: 620px;
+      font-size: clamp(14px, 3.6vw, 16px);
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .caja-usuario {
+      max-width: 470px;
+      margin: 14px auto;
+      padding: 15px;
+      background: #f0f9ff;
+      border: 3px solid #0f172a;
+      border-radius: 18px;
+      text-align: left;
+    }
+    .caja-usuario label {
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+    .caja-usuario input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 2.5px solid #0f172a;
+      border-radius: 12px;
+      margin: 6px 0 14px;
+      background: #ffffff;
+    }
+
+    .avatares {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .avatares button {
+      min-height: 52px;
+      font-size: 25px;
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .avatares button.activo {
+      background: #fde047;
+      transform: translateY(-2px);
+      box-shadow: 0 3px 0 #0f172a;
+    }
+
+    .btn {
+      min-height: 48px;
+      padding: 10px 16px;
+      margin: 4px;
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      font-weight: 900;
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .verde { background: #22c55e; color: #ffffff; }
+    .amarillo { background: #facc15; color: #0f172a; }
+    .azul { background: #38bdf8; color: #0f172a; }
+    .morado { background: #c084fc; color: #0f172a; }
+    .rojo { background: #fda4af; color: #0f172a; }
+
+    .grupo-botones {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .hud-juego {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(72px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .hud-pill {
+      background: #fef9c3;
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      padding: 7px 8px;
+      font-weight: 900;
+      font-size: clamp(12px, 3vw, 14px);
+    }
+
+    .dos-columnas {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .columna {
+      background: #f8fafc;
+      border: 2.5px solid #0f172a;
+      border-radius: 18px;
+      padding: 12px;
+      text-align: left;
+    }
+    .columna h4 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .ranura, .pieza {
+      min-height: 52px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: clamp(13px, 3.5vw, 14.5px);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ranura {
+      border: 2.5px dashed #0284c7;
+      background: #ffffff;
+    }
+    .ranura.ok {
+      border-style: solid;
+      border-color: #15803d;
+      background: #bbf7d0;
+    }
+    .pieza {
+      border: 2.5px solid #0f172a;
+      background: #38bdf8;
+      color: #0f172a;
+      box-shadow: 0 3px 0 #0f172a;
+    }
+    .pieza.elegida {
+      background: #facc15;
+      transform: scale(1.02);
+    }
+
+    .pie-pagina-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 2px dashed #cbd5e1;
+    }
+
+    .record-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f0fdf4;
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .game-over-banner {
+      background: #fee2e2;
+      border: 3px solid #dc2626;
+      color: #991b1b;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+      font-weight: 900;
+    }
+
+    .escena-2d-wrap {
+      background: #e0f2fe;
+      border: 3px solid #0f172a;
+      border-radius: 18px;
+      padding: 10px;
+      margin: 10px 0 14px;
+      overflow: hidden;
+    }
+    canvas#lienzo-2d {
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 14px;
+      border: 2.5px solid #0f172a;
+      background: #f0f9ff;
+    }
+
+    .final-texto {
+      font-size: clamp(24px, 6.5vw, 32px);
+      font-weight: 900;
+      color: #15803d;
+      text-align: center;
+      text-transform: lowercase;
+      letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 640px) {
+      .dos-columnas {
+        grid-template-columns: 1fr;
+      }
+      .hud-juego {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pie-pagina-nav .btn {
+        flex: 1 1 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PORTADA -->
+  <div id="portada" class="tarjeta pagina-activa">
+    <div class="badge-store" id="badge-store">PLAY EDITION • PC & MOBILE</div>
+    <h1 class="titulo" id="titulo-app">MI PRIMERA PC — JUEGO 2D</h1>
+    <p class="subtitulo" id="subtitulo-app">
+      Completa cada nivel de 4 piezas para desbloquear el siguiente, cuida tus 3 vidas y arma tu PC en 2D.
+    </p>
+
+    <div class="caja-usuario">
+      <label for="nombre-input" id="lbl-usuario">👤 Nombre de jugador:</label>
+      <input id="nombre-input" type="text" maxlength="18" placeholder="Ej: AlexPC">
+
+      <div style="font-weight:800; font-size:14.5px; margin-bottom:6px;" id="lbl-avatar">😄 Elige tu personaje:</div>
+      <div class="avatares" id="avatares">
+        <button type="button" class="activo" data-av="😎" aria-label="Cool">😎</button>
+        <button type="button" data-av="🧑‍💻" aria-label="Coder">🧑‍💻</button>
+        <button type="button" data-av="🤖" aria-label="Robot">🤖</button>
+        <button type="button" data-av="🦊" aria-label="Fox">🦊</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label style="font-weight:700; font-size:14px;">
+          <input id="chk-reto" type="checkbox">
+          <span id="lbl-reto">🔥 Modo Reto (ocultar pistas en ranuras)</span>
+        </label>
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-weight:700; font-size:14px;">
+          <input id="chk-sonido" type="checkbox" checked>
+          <span id="lbl-sonido">🔊 Efectos de sonido del juego</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grupo-botones">
+      <button id="btn-empezar" class="btn verde" type="button">🎮 Jugar Ahora</button>
+      <button id="btn-idioma" class="btn azul" type="button">🌐 Idioma: Español</button>
+    </div>
+
+    <div id="record-portada" class="record-box">
+      <strong>🏆 Mejor Récord:</strong> Sin récord aún.
+    </div>
+  </div>
+
+  <!-- JUEGO -->
+  <div id="juego" class="oculto">
+    <div class="cabecera">
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px;">
+        <div id="info-jugador" style="font-weight:900; font-size:16px;">😎 Jugador</div>
+        <button id="btn-idioma-juego" class="btn azul" type="button" style="min-height:38px; padding:6px 12px; font-size:13px;">🌐 ES / EN</button>
+      </div>
+
+      <div class="hud-juego">
+        <div class="hud-pill" id="hud-puntos">⭐ Puntos: 0</div>
+        <div class="hud-pill" id="hud-racha">🔥 Racha: 0</div>
+        <div class="hud-pill" id="hud-vidas">❤️ Vidas: 3</div>
+        <div class="hud-pill" id="hud-tiempo">⏱️ Tiempo: 0s</div>
+      </div>
+
+      <div id="progreso-txt" style="font-weight:800;">Nivel 1 de 4 — Piezas: 0 / 4</div>
+
+      <div class="grupo-botones" style="margin-top:8px;">
+        <button id="btn-volver" class="btn amarillo" type="button">🏠 Portada</button>
+        <button id="btn-reiniciar" class="btn rojo" type="button">🔄 Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="panel-game-over" class="tarjeta game-over-banner oculto">
+      <div id="txt-game-over" style="font-size:22px; margin-bottom:6px;">💀 ¡SE ACABARON LAS VIDAS!</div>
+      <div id="detalle-game-over" style="margin-bottom:10px;">Fin de la partida.</div>
+      <button id="btn-reintentar-gameover" class="btn verde" type="button">🔁 Reintentar partida</button>
+    </div>
+
+    <!-- NIVEL 1 -->
+    <div id="pagina-1" class="pagina-juego pagina-activa">
+      <h3 id="h3-p1">🎮 Nivel 1: Placa Base y Núcleo</h3>
+      <div class="dos-columnas">
+        <div class="columna">
+          <h4 id="h4-ranuras-1">Ranuras</h4>
+          <div class="ranura" data-id="mobo">🟩 <span class="nombre-hw" data-hw="mobo"></span> <span class="pista" data-pista="mobo"></span></div>
+          <div class="ranura" data-id="cpu">🧠 <span class="nombre-hw" data-hw="cpu"></span> <span class="pista" data-pista="cpu"></span></div>
+          <div class="ranura" data-id="pasta">💧 <span class="nombre-hw" data-hw="pasta"></span> <span class="pista" data-pista="pasta"></span></div>
+          <div class="ranura" data-id="ram">⚡ <span class="nombre-hw" data-hw="ram"></span> <span class="pista" data-pista="ram"></span></div>
+        </div>
+        <div class="columna">
+          <h4 id="h4-piezas-1">🔀 Piezas Variadas</h4>
+          <div class="pieza" data-id="ram">⚡ <span class="nombre-hw" data-hw="ram"></span></div>
+          <div class="pieza" data-id="pasta">💧 <span class="nombre-hw" data-hw="pasta"></span></div>
+          <div class="pieza" data-id="mobo">🟩 <span class="nombre-hw" data-hw="mobo"></span></div>
+          <div class="pieza" data-id="cpu">🧠 <span class="nombre-hw" data-hw="cpu"></span></div>
+        </div>
+      </div>
+      <div class="pie-pagina-nav">
+        <span id="estado-nivel-1" style="font-size:13px; font-weight:800; color:#475569;">🔒 Completa 4/4 para avanzar</span>
+        <button id="btn-next-1" class="btn verde btn-pasar-siguiente" type="button" disabled>Nivel 2 ➡️</button>
+      </div>
+    </div>
+
+    <!-- NIVEL 2 -->
+    <div id="pagina-2" class="pagina-juego oculto">
+      <h3 id="h3-p2">🎮 Nivel 2: Potencia, Gráficos y Disco</h3>
+      <div class="dos-columnas">
+        <div class="columna">
+          <h4 id="h4-ranuras-2">Ranuras</h4>
+          <div class="ranura" data-id="cooler">❄️ <span class="nombre-hw" data-hw="cooler"></span> <span class="pista" data-pista="cooler"></span></div>
+          <div class="ranura" data-id="gpu">🎮 <span class="nombre-hw" data-hw="gpu"></span> <span class="pista" data-pista="gpu"></span></div>
+          <div class="ranura" data-id="ssd">💾 <span class="nombre-hw" data-hw="ssd"></span> <span class="pista" data-pista="ssd"></span></div>
+          <div class="ranura" data-id="psu">🔌 <span class="nombre-hw" data-hw="psu"></span> <span class="pista" data-pista="psu"></span></div>
+        </div>
+        <div class="columna">
+          <h4 id="h4-piezas-2">🔀 Piezas Variadas</h4>
+          <div class="pieza" data-id="psu">🔌 <span class="nombre-hw" data-hw="psu"></span></div>
+          <div class="pieza" data-id="ssd">💾 <span class="nombre-hw" data-hw="ssd"></span></div>
+          <div class="pieza" data-id="cooler">❄️ <span class="nombre-hw" data-hw="cooler"></span></div>
+          <div class="pieza" data-id="gpu">🎮 <span class="nombre-hw" data-hw="gpu"></span></div>
+        </div>
+      </div>
+      <div class="pie-pagina-nav">
+        <button id="btn-prev-2" class="btn amarillo btn-pasar-anterior" type="button">⬅️ Nivel 1</button>
+        <button id="btn-next-2" class="btn verde btn-pasar-siguiente" type="button" disabled>Nivel 3 ➡️</button>
+      </div>
+    </div>
+
+    <!-- NIVEL 3 -->
+    <div id="pagina-3" class="pagina-juego oculto">
+      <h3 id="h3-p3">🎮 Nivel 3: Gabinete, Ventilación y Red</h3>
+      <div class="dos-columnas">
+        <div class="columna">
+          <h4 id="h4-ranuras-3">Ranuras</h4>
+          <div class="ranura" data-id="gabinete">🗄️ <span class="nombre-hw" data-hw="gabinete"></span> <span class="pista" data-pista="gabinete"></span></div>
+          <div class="ranura" data-id="fans">🌀 <span class="nombre-hw" data-hw="fans"></span> <span class="pista" data-pista="fans"></span></div>
+          <div class="ranura" data-id="wifi">📡 <span class="nombre-hw" data-hw="wifi"></span> <span class="pista" data-pista="wifi"></span></div>
+          <div class="ranura" data-id="cables">🧵 <span class="nombre-hw" data-hw="cables"></span> <span class="pista" data-pista="cables"></span></div>
+        </div>
+        <div class="columna">
+          <h4 id="h4-piezas-3">🔀 Piezas Variadas</h4>
+          <div class="pieza" data-id="cables">🧵 <span class="nombre-hw" data-hw="cables"></span></div>
+          <div class="pieza" data-id="gabinete">🗄️ <span class="nombre-hw" data-hw="gabinete"></span></div>
+          <div class="pieza" data-id="wifi">📡 <span class="nombre-hw" data-hw="wifi"></span></div>
+          <div class="pieza" data-id="fans">🌀 <span class="nombre-hw" data-hw="fans"></span></div>
+        </div>
+      </div>
+      <div class="pie-pagina-nav">
+        <button id="btn-prev-3" class="btn amarillo btn-pasar-anterior" type="button">⬅️ Nivel 2</button>
+        <button id="btn-next-3" class="btn verde btn-pasar-siguiente" type="button" disabled>Nivel 4 ➡️</button>
+      </div>
+    </div>
+
+    <!-- NIVEL 4 -->
+    <div id="pagina-4" class="pagina-juego oculto">
+      <h3 id="h3-p4">🎮 Nivel 4: Periféricos de Escritorio</h3>
+      <div class="dos-columnas">
+        <div class="columna">
+          <h4 id="h4-ranuras-4">Espacios</h4>
+          <div class="ranura" data-id="monitor">🖥️ <span class="nombre-hw" data-hw="monitor"></span> <span class="pista" data-pista="monitor"></span></div>
+          <div class="ranura" data-id="teclado">⌨️ <span class="nombre-hw" data-hw="teclado"></span> <span class="pista" data-pista="teclado"></span></div>
+          <div class="ranura" data-id="mouse">🖱️ <span class="nombre-hw" data-hw="mouse"></span> <span class="pista" data-pista="mouse"></span></div>
+          <div class="ranura" data-id="parlantes">🔊 <span class="nombre-hw" data-hw="parlantes"></span> <span class="pista" data-pista="parlantes"></span></div>
+        </div>
+        <div class="columna">
+          <h4 id="h4-piezas-4">🔀 Equipos Variados</h4>
+          <div class="pieza" data-id="parlantes">🔊 <span class="nombre-hw" data-hw="parlantes"></span></div>
+          <div class="pieza" data-id="mouse">🖱️ <span class="nombre-hw" data-hw="mouse"></span></div>
+          <div class="pieza" data-id="monitor">🖥️ <span class="nombre-hw" data-hw="monitor"></span></div>
+          <div class="pieza" data-id="teclado">⌨️ <span class="nombre-hw" data-hw="teclado"></span></div>
+        </div>
+      </div>
+      <div class="pie-pagina-nav">
+        <button id="btn-prev-4" class="btn amarillo btn-pasar-anterior" type="button">⬅️ Nivel 3</button>
+        <button id="btn-next-4" class="btn morado btn-pasar-siguiente" type="button" disabled>Final 2D ➡️</button>
+      </div>
+    </div>
+
+    <!-- NIVEL 5: ESCENA 2D FINAL -->
+    <div id="pagina-5" class="pagina-juego oculto">
+      <div id="titulo-final-2d" class="final-texto">lo lograstes</div>
+      <p id="subtitulo-final-2d" style="margin:6px 0 10px; font-weight:700; color:#334155;">
+        Tu personaje y tu PC 2D armada en el escritorio.
+      </p>
+
+      <div class="escena-2d-wrap">
+        <canvas id="lienzo-2d" width="780" height="340"></canvas>
+      </div>
+
+      <div id="resumen-hw" style="text-align:left; font-size:13.5px;"></div>
+      <div class="pie-pagina-nav">
+        <span></span>
+        <button id="btn-jugar-de-nuevo" class="btn verde" type="button">🔄 Jugar de nuevo</button>
+      </div>
+    </div>
+
+    <!-- MENSAJES VARIADOS ABAJO -->
+    <div class="mensajes">
+      <div id="msg-estado" style="font-weight:900; font-size:17px; margin-bottom:8px;">
+        ✨ Toca una pieza y luego toca su espacio.
+      </div>
+      <div id="msg-concepto">
+        <strong>📚 Concepto:</strong> Aquí aparecerá la explicación de cada componente.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const i18n = {
+        es: {
+          badge: "PLAY EDITION • PC Y CELULAR",
+          titulo: "MI PRIMERA PC — JUEGO 2D",
+          subtitulo: "Completa cada nivel de 4 piezas para avanzar, cuida tus 3 vidas y arma tu PC 2D.",
+          lblUsuario: "👤 Nombre de jugador:",
+          placeholder: "Ej: AlexPC",
+          lblAvatar: "😄 Elige tu personaje:",
+          lblReto: "🔥 Modo Reto (ocultar pistas en ranuras)",
+          lblSonido: "🔊 Efectos de sonido del juego",
+          jugarAhora: "🎮 Jugar Ahora",
+          idiomaBtn: "🌐 Idioma: Español",
+          sinRecord: "<strong>🏆 Mejor Récord:</strong> Sin récord aún. ¡Completa los 16 componentes!",
+          recordFmt: (rec) => `<strong>🏆 Mejor Récord:</strong> ${rec.avatar} ${rec.usuario} — ${rec.puntos} pts en ${rec.tiempo}s`,
+          puntos: (v) => `⭐ Puntos: ${v}`,
+          racha: (v) => `🔥 Racha: ${v}`,
+          vidas: (v) => `❤️ Vidas: ${v}`,
+          tiempo: (v) => `⏱️ Tiempo: ${v}s`,
+          progresoNivel: (n, ok, tot) => `Nivel ${n} de 4 — Piezas: ${ok} / ${tot}`,
+          progresoFinal: (ok, tot) => `Final 2D — Piezas armadas: ${ok} / ${tot}`,
+          volver: "🏠 Portada",
+          reiniciar: "🔄 Reiniciar",
+          goTitle: "💀 ¡SE ACABARON LAS VIDAS!",
+          goDetail: (u, p, ok, tot, s) => `${u}: sumaste ${p} pts y ${ok}/${tot} piezas en ${s}s. ¡Inténtalo de nuevo!`,
+          reintentar: "🔁 Reintentar partida",
+          h3p1: "🎮 Nivel 1: Placa Base y Núcleo",
+          h3p2: "🎮 Nivel 2: Potencia, Gráficos y Disco",
+          h3p3: "🎮 Nivel 3: Gabinete, Ventilación y Red",
+          h3p4: "🎮 Nivel 4: Periféricos de Escritorio",
+          ranuras: "Ranuras",
+          espacios: "Espacios",
+          piezas: "🔀 Piezas Variadas",
+          equipos: "🔀 Equipos Variados",
+          bloqueadoMsg: "🔒 Completa las 4 piezas para pasar",
+          desbloqueadoMsg: "✅ ¡Nivel completado! Ya puedes avanzar",
+          next2: "Nivel 2 ➡️",
+          next3: "Nivel 3 ➡️",
+          next4: "Nivel 4 ➡️",
+          next5: "Ver Final 2D ➡️",
+          prev1: "⬅️ Nivel 1",
+          prev2: "⬅️ Nivel 2",
+          prev3: "⬅️ Nivel 3",
+          jugarDeNuevo: "🔄 Jugar de nuevo",
+          subFinal: (u, p, s) => `${u} armó su PC completa con ${p} puntos en ${s}s.`,
+          msgInicio: "✨ Toca una pieza y luego toca su ranura para ganar puntos.",
+          msgElegida: (txt) => `🧩 Elegida: ${txt}`,
+          msgFaltaNivel: "🔒 Termina las 4 piezas de este nivel antes de pasar al siguiente.",
+          conceptoBase: "<strong>📚 Concepto:</strong> Aquí aparecerá la explicación de cada componente.",
+          aciertos: ["🎉 ¡Encajaste bien!", "⚡ ¡Racha activa!", "🌟 ¡Excelente jugada!"],
+          errores: ["❌ ¡Fallaste! -1 vida y racha a 0", "😅 ¡Ese no es su lugar! -1 vida"],
+          gameOverMsgs: ["💀 ¡Se acabaron las vidas! Juego terminado.", "🛑 ¡Sin vidas! Pulsa Reintentar."],
+          hw: {
+            mobo: { nombre: "Placa Base", pista: "(Base principal)", desc: "Placa Base: Conecta y comunica todos los componentes internos." },
+            cpu: { nombre: "Procesador CPU", pista: "(Cerebro)", desc: "Procesador (CPU): El cerebro que ejecuta las órdenes y cálculos." },
+            pasta: { nombre: "Pasta Térmica", pista: "(Calor)", desc: "Pasta Térmica: Mejora el paso de calor entre CPU y disipador." },
+            ram: { nombre: "Memoria RAM", pista: "(Rápida)", desc: "Memoria RAM: Guarda datos rápidos mientras usas programas." },
+            cooler: { nombre: "Disipador Cooler", pista: "(Enfría CPU)", desc: "Disipador / Cooler: Enfría el procesador para evitar calor." },
+            gpu: { nombre: "Tarjeta Gráfica", pista: "(Gráficos)", desc: "Tarjeta Gráfica (GPU): Procesa gráficos, juegos y video." },
+            ssd: { nombre: "Disco SSD NVMe", pista: "(Almacenaje)", desc: "Disco SSD NVMe: Guarda sistema, archivos y apps rápido." },
+            psu: { nombre: "Fuente de Poder", pista: "(Energía)", desc: "Fuente de Poder (PSU): Entrega energía estable a la PC." },
+            gabinete: { nombre: "Gabinete Torre", pista: "(Chasis)", desc: "Gabinete / Torre: Protege y ordena las piezas internas." },
+            fans: { nombre: "Ventiladores", pista: "(Aire)", desc: "Ventiladores: Renuevan el aire fresco dentro del gabinete." },
+            wifi: { nombre: "Tarjeta Wi-Fi", pista: "(Red/Internet)", desc: "Tarjeta Wi-Fi: Conecta la PC a redes e internet." },
+            cables: { nombre: "Cables Internos", pista: "(Conexiones)", desc: "Cables Internos: Llevan energía y datos entre piezas." },
+            monitor: { nombre: "Monitor", pista: "(Pantalla)", desc: "Monitor: Muestra la imagen y todo el entorno visual." },
+            teclado: { nombre: "Teclado", pista: "(Escribir)", desc: "Teclado: Sirve para escribir textos, números y atajos." },
+            mouse: { nombre: "Mouse", pista: "(Cursor)", desc: "Mouse: Mueve el cursor y permite seleccionar o hacer clic." },
+            parlantes: { nombre: "Parlantes", pista: "(Sonido)", desc: "Parlantes: Reproducen música, voces y sonidos del sistema." }
+          }
+        },
+        en: {
+          badge: "PLAY EDITION • PC & MOBILE",
+          titulo: "MY FIRST PC — 2D GAME",
+          subtitulo: "Finish all 4 pieces in each level to unlock the next, protect your 3 lives, and build your 2D PC.",
+          lblUsuario: "👤 Player name:",
+          placeholder: "Ex: AlexPC",
+          lblAvatar: "😄 Choose your character:",
+          lblReto: "🔥 Challenge Mode (hide slot hints)",
+          lblSonido: "🔊 Game sound effects",
+          jugarAhora: "🎮 Play Now",
+          idiomaBtn: "🌐 Language: English",
+          sinRecord: "<strong>🏆 Best Record:</strong> No record yet. Complete all 16 parts!",
+          recordFmt: (rec) => `<strong>🏆 Best Record:</strong> ${rec.avatar} ${rec.usuario} — ${rec.puntos} pts in ${rec.tiempo}s`,
+          puntos: (v) => `⭐ Score: ${v}`,
+          racha: (v) => `🔥 Streak: ${v}`,
+          vidas: (v) => `❤️ Lives: ${v}`,
+          tiempo: (v) => `⏱️ Time: ${v}s`,
+          progresoNivel: (n, ok, tot) => `Level ${n} of 4 — Parts: ${ok} / ${tot}`,
+          progresoFinal: (ok, tot) => `2D Finale — Parts built: ${ok} / ${tot}`,
+          volver: "🏠 Home",
+          reiniciar: "🔄 Restart",
+          goTitle: "💀 OUT OF LIVES!",
+          goDetail: (u, p, ok, tot, s) => `${u}: you got ${p} pts and ${ok}/${tot} parts in ${s}s. Try again!`,
+          reintentar: "🔁 Retry game",
+          h3p1: "🎮 Level 1: Motherboard & Core",
+          h3p2: "🎮 Level 2: Power, Graphics & Storage",
+          h3p3: "🎮 Level 3: Case, Cooling & Network",
+          h3p4: "🎮 Level 4: Desk Peripherals",
+          ranuras: "Slots",
+          espacios: "Spots",
+          piezas: "🔀 Mixed Parts",
+          equipos: "🔀 Mixed Gear",
+          bloqueadoMsg: "🔒 Complete 4/4 parts to unlock",
+          desbloqueadoMsg: "✅ Level complete! Ready to advance",
+          next2: "Level 2 ➡️",
+          next3: "Level 3 ➡️",
+          next4: "Level 4 ➡️",
+          next5: "2D Finale ➡️",
+          prev1: "⬅️ Level 1",
+          prev2: "⬅️ Level 2",
+          prev3: "⬅️ Level 3",
+          jugarDeNuevo: "🔄 Play again",
+          subFinal: (u, p, s) => `${u} built the full PC with ${p} points in ${s}s.`,
+          msgInicio: "✨ Tap a part and then tap its slot to score points.",
+          msgElegida: (txt) => `🧩 Selected: ${txt}`,
+          msgFaltaNivel: "🔒 Finish all 4 parts in this level before moving on.",
+          conceptoBase: "<strong>📚 Concept:</strong> Each component's explanation will appear here.",
+          aciertos: ["🎉 Nice snap!", "⚡ Streak going!", "🌟 Great move!"],
+          errores: ["❌ Missed! -1 life & streak reset", "😅 Wrong spot! -1 life"],
+          gameOverMsgs: ["💀 Out of lives! Game over.", "🛑 No lives left! Tap Retry."],
+          hw: {
+            mobo: { nombre: "Motherboard", pista: "(Main board)", desc: "Motherboard: Connects and lets internal PC parts communicate." },
+            cpu: { nombre: "CPU Processor", pista: "(Brain)", desc: "CPU Processor: The brain that runs instructions and math." },
+            pasta: { nombre: "Thermal Paste", pista: "(Heat link)", desc: "Thermal Paste: Improves heat transfer to the CPU cooler." },
+            ram: { nombre: "RAM Memory", pista: "(Fast data)", desc: "RAM Memory: Holds fast temporary data for running apps." },
+            cooler: { nombre: "CPU Cooler", pista: "(Cools CPU)", desc: "CPU Cooler: Cools the processor to prevent overheating." },
+            gpu: { nombre: "Graphics Card", pista: "(Graphics)", desc: "Graphics Card (GPU): Renders graphics, games, and video." },
+            ssd: { nombre: "NVMe SSD", pista: "(Storage)", desc: "NVMe SSD: Stores OS, files, and games at high speed." },
+            psu: { nombre: "Power Supply", pista: "(Power)", desc: "Power Supply (PSU): Delivers safe power to the PC." },
+            gabinete: { nombre: "PC Tower Case", pista: "(Chassis)", desc: "PC Tower Case: Protects and holds internal hardware." },
+            fans: { nombre: "Case Fans", pista: "(Airflow)", desc: "Case Fans: Bring cool air in and push warm air out." },
+            wifi: { nombre: "Wi-Fi Card", pista: "(Network)", desc: "Wi-Fi Card: Connects the PC to networks and internet." },
+            cables: { nombre: "Power & Data Cables", pista: "(Wires)", desc: "Power & Data Cables: Carry power and signals between parts." },
+            monitor: { nombre: "Monitor", pista: "(Screen)", desc: "Monitor: Displays visuals and the desktop on screen." },
+            teclado: { nombre: "Keyboard", pista: "(Typing)", desc: "Keyboard: Used for typing text, numbers, and shortcuts." },
+            mouse: { nombre: "Mouse", pista: "(Pointer)", desc: "Mouse: Moves the pointer to select and click." },
+            parlantes: { nombre: "Speakers", pista: "(Audio)", desc: "Speakers: Play music, voices, and system sounds." }
+          }
+        }
+      };
+
+      const paginasPiezas = {
+        1: ["mobo", "cpu", "pasta", "ram"],
+        2: ["cooler", "gpu", "ssd", "psu"],
+        3: ["gabinete", "fans", "wifi", "cables"],
+        4: ["monitor", "teclado", "mouse", "parlantes"]
+      };
+      const todas = [...paginasPiezas[1], ...paginasPiezas[2], ...paginasPiezas[3], ...paginasPiezas[4]];
+
+      let idioma = "es";
+      let paginaActual = 1;
+      let piezaActiva = null;
+      let avatar = "😎";
+      let usuario = "Jugador";
+      let puntos = 0;
+      let racha = 0;
+      let vidas = 3;
+      let segundos = 0;
+      let contadorMsg = 0;
+      let juegoTerminadoPorVidas = false;
+      let timerId = null;
+      let audioCtx = null;
+      const hechas = new Set();
+
+      const portada = document.getElementById("portada");
+      const juego = document.getElementById("juego");
+      const nombreInput = document.getElementById("nombre-input");
+      const msgEstado = document.getElementById("msg-estado");
+      const msgConcepto = document.getElementById("msg-concepto");
+      const progresoTxt = document.getElementById("progreso-txt");
+      const panelGameOver = document.getElementById("panel-game-over");
+
+      function tocarSonido(tipo) {
+        if (!document.getElementById("chk-sonido").checked) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          const now = audioCtx.currentTime;
+          if (tipo === "ok") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (tipo === "err") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.linearRampToValueAtTime(140, now + 0.18);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          } else if (tipo === "win") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.1);
+            osc.frequency.setValueAtTime(783.99, now + 0.2);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          }
+        } catch (e) {}
+      }
+
+      function nivelCompletado(num) {
+        if (!paginasPiezas[num]) return false;
+        return paginasPiezas[num].every((id) => hechas.has(id));
+      }
+
+      function actualizarBotonesNivel() {
+        const t = i18n[idioma];
+        [1, 2, 3, 4].forEach((n) => {
+          const btnNext = document.getElementById("btn-next-" + n);
+          const done = nivelCompletado(n);
+          if (btnNext) btnNext.disabled = !done;
+          if (n === 1) {
+            const st = document.getElementById("estado-nivel-1");
+            if (st) st.textContent = done ? t.desbloqueadoMsg : t.bloqueadoMsg;
+          }
+        });
+      }
+
+      function cargarRecordPortada() {
+        const t = i18n[idioma];
+        const box = document.getElementById("record-portada");
+        try {
+          const raw = localStorage.getItem("mi_primera_pc_2d_record");
+          if (!raw) {
+            box.innerHTML = t.sinRecord;
+            return;
+          }
+          box.innerHTML = t.recordFmt(JSON.parse(raw));
+        } catch (e) {
+          box.innerHTML = t.sinRecord;
+        }
+      }
+
+      function guardarRecordSiAplica() {
+        try {
+          const raw = localStorage.getItem("mi_primera_pc_2d_record");
+          const actual = raw ? JSON.parse(raw) : null;
+          if (!actual || puntos > actual.puntos || (puntos === actual.puntos && segundos < actual.tiempo)) {
+            localStorage.setItem("mi_primera_pc_2d_record", JSON.stringify({
+              usuario,
+              avatar,
+              puntos,
+              tiempo: segundos
+            }));
+          }
+          cargarRecordPortada();
+        } catch (e) {}
+      }
+
+      function dibujarEscena2D() {
+        const canvas = document.getElementById("lienzo-2d");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Fondo de habitación 2D
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillRect(0, 0, w, 240);
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(680, 62, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Piso 2D
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(0, 240, w, 100);
+
+        // Escritorio 2D
+        ctx.fillStyle = "#b45309";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 3;
+        ctx.fillRect(90, 210, 590, 24);
+        ctx.strokeRect(90, 210, 590, 24);
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(120, 234, 24, 65);
+        ctx.strokeRect(120, 234, 24, 65);
+        ctx.fillRect(625, 234, 24, 65);
+        ctx.strokeRect(625, 234, 24, 65);
+
+        // Monitor 2D
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(300, 92, 180, 106);
+        ctx.strokeRect(300, 92, 180, 106);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(310, 102, 160, 86);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(372, 198, 36, 12);
+
+        // Gabinete / Torre 2D
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(505, 86, 86, 124);
+        ctx.strokeRect(505, 86, 86, 124);
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(526, 106, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Teclado y Mouse 2D
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(315, 200, 110, 10);
+        ctx.strokeRect(315, 200, 110, 10);
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.ellipse(455, 205, 11, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Personaje 2D del usuario
+        const cx = 195;
+        const cy = 148;
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath();
+        ctx.roundRect(cx - 24, cy + 16, 48, 52, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabeza 2D
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(cx, cy - 4, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Emoji/Avatar elegido en el rostro 2D
+        ctx.font = "28px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(avatar, cx, cy - 3);
+
+        // Etiqueta de nombre del usuario en 2D
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 15px Arial";
+        ctx.fillText(usuario, cx, cy + 84);
+      }
+
+      function aplicarIdioma() {
+        const t = i18n[idioma];
+        document.getElementById("badge-store").textContent = t.badge;
+        document.getElementById("titulo-app").textContent = t.titulo;
+        document.getElementById("subtitulo-app").textContent = t.subtitulo;
+        document.getElementById("lbl-usuario").textContent = t.lblUsuario;
+        nombreInput.placeholder = t.placeholder;
+        document.getElementById("lbl-avatar").textContent = t.lblAvatar;
+        document.getElementById("lbl-reto").textContent = t.lblReto;
+        document.getElementById("lbl-sonido").textContent = t.lblSonido;
+        document.getElementById("btn-empezar").textContent = t.jugarAhora;
+        document.getElementById("btn-idioma").textContent = t.idiomaBtn;
+        document.getElementById("btn-volver").textContent = t.volver;
+        document.getElementById("btn-reiniciar").textContent = t.reiniciar;
+        document.getElementById("txt-game-over").textContent = t.goTitle;
+        document.getElementById("btn-reintentar-gameover").textContent = t.reintentar;
+        document.getElementById("btn-jugar-de-nuevo").textContent = t.jugarDeNuevo;
+
+        document.getElementById("h3-p1").textContent = t.h3p1;
+        document.getElementById("h3-p2").textContent = t.h3p2;
+        document.getElementById("h3-p3").textContent = t.h3p3;
+        document.getElementById("h3-p4").textContent = t.h3p4;
+
+        document.getElementById("h4-ranuras-1").textContent = t.ranuras;
+        document.getElementById("h4-ranuras-2").textContent = t.ranuras;
+        document.getElementById("h4-ranuras-3").textContent = t.ranuras;
+        document.getElementById("h4-ranuras-4").textContent = t.espacios;
+
+        document.getElementById("h4-piezas-1").textContent = t.piezas;
+        document.getElementById("h4-piezas-2").textContent = t.piezas;
+        document.getElementById("h4-piezas-3").textContent = t.piezas;
+        document.getElementById("h4-piezas-4").textContent = t.equipos;
+
+        document.getElementById("btn-next-1").textContent = t.next2;
+        document.getElementById("btn-next-2").textContent = t.next3;
+        document.getElementById("btn-next-3").textContent = t.next4;
+        document.getElementById("btn-next-4").textContent = t.next5;
+        document.getElementById("btn-prev-2").textContent = t.prev1;
+        document.getElementById("btn-prev-3").textContent = t.prev2;
+        document.getElementById("btn-prev-4").textContent = t.prev3;
+
+        document.querySelectorAll(".nombre-hw").forEach((el) => {
+          const id = el.getAttribute("data-hw");
+          if (t.hw[id]) el.textContent = t.hw[id].nombre;
+        });
+        document.querySelectorAll(".pista").forEach((el) => {
+          const id = el.getAttribute("data-pista");
+          if (t.hw[id]) el.textContent = t.hw[id].pista;
+        });
+
+        if (hechas.size === 0) {
+          msgConcepto.innerHTML = t.conceptoBase;
+        }
+        cargarRecordPortada();
+        actualizarHud();
+        actualizarProgreso();
+        actualizarBotonesNivel();
+      }
+
+      function iniciarCronometro() {
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(function () {
+          if (juegoTerminadoPorVidas || hechas.size === todas.length) return;
+          segundos += 1;
+          document.getElementById("hud-tiempo").textContent = i18n[idioma].tiempo(segundos);
+        }, 1000);
+      }
+
+      function actualizarHud() {
+        const t = i18n[idioma];
+        document.getElementById("hud-puntos").textContent = t.puntos(puntos);
+        document.getElementById("hud-racha").textContent = t.racha(racha);
+        document.getElementById("hud-vidas").textContent = t.vidas(vidas);
+        document.getElementById("hud-tiempo").textContent = t.tiempo(segundos);
+      }
+
+      function actualizarUsuario() {
+        const limp = nombreInput.value.trim();
+        usuario = limp || (idioma === "es" ? "Jugador" : "Player");
+        document.getElementById("info-jugador").textContent = `${avatar} ${usuario}`;
+        document.getElementById("subtitulo-final-2d").textContent = i18n[idioma].subFinal(usuario, puntos, segundos);
+        dibujarEscena2D();
+      }
+
+      function actualizarResumen() {
+        const t = i18n[idioma];
+        document.getElementById("resumen-hw").innerHTML = todas.map((id) => {
+          const ok = hechas.has(id);
+          return `<div>${ok ? "✅" : "⬜"} <strong>${t.hw[id].nombre}</strong>: ${t.hw[id].desc}</div>`;
+        }).join("");
+        actualizarUsuario();
+      }
+
+      function actualizarProgreso() {
+        const t = i18n[idioma];
+        if (paginaActual === 5) {
+          progresoTxt.textContent = t.progresoFinal(hechas.size, todas.length);
+        } else {
+          const lista = paginasPiezas[paginaActual];
+          const ok = lista.filter((x) => hechas.has(x)).length;
+          progresoTxt.textContent = t.progresoNivel(paginaActual, ok, lista.length);
+        }
+        actualizarHud();
+        actualizarResumen();
+        actualizarBotonesNivel();
+      }
+
+      function activarGameOver() {
+        const t = i18n[idioma];
+        juegoTerminadoPorVidas = true;
+        piezaActiva = null;
+        if (timerId) clearInterval(timerId);
+        tocarSonido("err");
+        document.querySelectorAll(".pieza").forEach((p) => p.classList.remove("elegida"));
+        panelGameOver.classList.remove("oculto");
+        document.getElementById("detalle-game-over").textContent =
+          t.goDetail(usuario, puntos, hechas.size, todas.length, segundos);
+        msgEstado.classList.remove("final-texto");
+        msgEstado.textContent = t.gameOverMsgs[contadorMsg % t.gameOverMsgs.length];
+        contadorMsg += 1;
+      }
+
+      function aplicarModoReto() {
+        const oculto = document.getElementById("chk-reto").checked;
+        document.querySelectorAll(".pista").forEach((el) => {
+          el.style.display = oculto ? "none" : "inline";
+        });
+      }
+
+      function irPagina(num) {
+        if (num < 1 || num > 5) return;
+        const t = i18n[idioma];
+        paginaActual = num;
+        piezaActiva = null;
+        document.querySelectorAll(".pieza").forEach((p) => p.classList.remove("elegida"));
+
+        [1, 2, 3, 4, 5].forEach((n) => {
+          const el = document.getElementById("pagina-" + n);
+          if (n === num) {
+            el.classList.remove("oculto");
+            el.classList.remove("pagina-activa");
+            void el.offsetWidth;
+            el.classList.add("pagina-activa");
+          } else {
+            el.classList.add("oculto");
+            el.classList.remove("pagina-activa");
+          }
+        });
+
+        if (num === 5 && hechas.size === todas.length) {
+          msgEstado.classList.add("final-texto");
+          msgEstado.textContent = "lo lograstes";
+        } else {
+          msgEstado.classList.remove("final-texto");
+          if (!juegoTerminadoPorVidas) {
+            msgEstado.textContent = t.msgInicio;
+          }
+        }
+        actualizarProgreso();
+      }
+
+      function reiniciarPartidaCompleta() {
+        const t = i18n[idioma];
+        hechas.clear();
+        piezaActiva = null;
+        puntos = 0;
+        racha = 0;
+        vidas = 3;
+        segundos = 0;
+        juegoTerminadoPorVidas = false;
+        panelGameOver.classList.add("oculto");
+        msgEstado.classList.remove("final-texto");
+        document.querySelectorAll(".pieza").forEach((p) => {
+          p.style.display = "flex";
+          p.classList.remove("elegida");
+        });
+        document.querySelectorAll(".ranura").forEach((r) => r.classList.remove("ok"));
+        msgConcepto.innerHTML = t.conceptoBase;
+        msgEstado.textContent = t.msgInicio;
+        aplicarModoReto();
+        iniciarCronometro();
+        irPagina(1);
+      }
+
+      document.querySelectorAll("#avatares button").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#avatares button").forEach((b) => b.classList.remove("activo"));
+          this.classList.add("activo");
+          avatar = this.getAttribute("data-av");
+          actualizarUsuario();
+        });
+      });
+
+      nombreInput.addEventListener("input", actualizarUsuario);
+
+      document.getElementById("btn-empezar").addEventListener("click", function () {
+        actualizarUsuario();
+        portada.classList.add("oculto");
+        juego.classList.remove("oculto");
+        reiniciarPartidaCompleta();
+      });
+
+      document.getElementById("btn-volver").addEventListener("click", function () {
+        if (timerId) clearInterval(timerId);
+        cargarRecordPortada();
+        juego.classList.add("oculto");
+        portada.classList.remove("oculto");
+      });
+
+      function alternarIdioma() {
+        idioma = idioma === "es" ? "en" : "es";
+        aplicarIdioma();
+      }
+
+      document.getElementById("btn-idioma").addEventListener("click", alternarIdioma);
+      document.getElementById("btn-idioma-juego").addEventListener("click", alternarIdioma);
+      document.getElementById("btn-jugar-de-nuevo").addEventListener("click", reiniciarPartidaCompleta);
+      document.getElementById("btn-reintentar-gameover").addEventListener("click", reiniciarPartidaCompleta);
+      document.getElementById("btn-reiniciar").addEventListener("click", reiniciarPartidaCompleta);
+
+      document.querySelectorAll(".btn-pasar-siguiente").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          if (!nivelCompletado(paginaActual)) {
+            msgEstado.classList.remove("final-texto");
+            msgEstado.textContent = i18n[idioma].msgFaltaNivel;
+            tocarSonido("err");
+            return;
+          }
+          irPagina(paginaActual + 1);
+        });
+      });
+
+      document.querySelectorAll(".btn-pasar-anterior").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          irPagina(paginaActual - 1);
+        });
+      });
+
+      document.querySelectorAll(".pieza").forEach((p) => {
+        p.addEventListener("click", function () {
+          if (juegoTerminadoPorVidas) return;
+          document.querySelectorAll(".pieza").forEach((x) => x.classList.remove("elegida"));
+          piezaActiva = this.getAttribute("data-id");
+          this.classList.add("elegida");
+          msgEstado.classList.remove("final-texto");
+          msgEstado.textContent = i18n[idioma].msgElegida(this.textContent.trim());
+        });
+      });
+
+      document.querySelectorAll(".ranura").forEach((r) => {
+        r.addEventListener("click", function () {
+          if (juegoTerminadoPorVidas || !piezaActiva) return;
+          const t = i18n[idioma];
+          const esperada = this.getAttribute("data-id");
+          if (piezaActiva === esperada) {
+            hechas.add(piezaActiva);
+            this.classList.add("ok");
+            racha += 1;
+            const ganado = 100 + (racha - 1) * 25;
+            puntos += ganado;
+
+            const pEl = document.querySelector(`.pieza[data-id="${piezaActiva}"]`);
+            if (pEl) {
+              pEl.style.display = "none";
+              pEl.classList.remove("elegida");
+            }
+            msgConcepto.innerHTML = `<strong>📚 ${t.hw[piezaActiva].nombre}:</strong> ${t.hw[piezaActiva].desc}`;
+            piezaActiva = null;
+            actualizarProgreso();
+
+            if (hechas.size === todas.length) {
+              if (timerId) clearInterval(timerId);
+              guardarRecordSiAplica();
+              tocarSonido("win");
+              msgEstado.classList.add("final-texto");
+              msgEstado.textContent = "lo lograstes";
+              irPagina(5);
+            } else {
+              tocarSonido("ok");
+              msgEstado.classList.remove("final-texto");
+              const frase = t.aciertos[contadorMsg % t.aciertos.length];
+              msgEstado.textContent = `${frase} (+${ganado})`;
+              contadorMsg += 1;
+            }
+          } else {
+            racha = 0;
+            vidas = Math.max(0, vidas - 1);
+            actualizarHud();
+            if (vidas === 0) {
+              activarGameOver();
+            } else {
+              tocarSonido("err");
+              msgEstado.classList.remove("final-texto");
+              msgEstado.textContent = t.errores[contadorMsg % t.errores.length];
+              contadorMsg += 1;
+            }
+          }
+        });
+      });
+
+      aplicarIdioma();
+    });
+  </script>
+</body>
+</html>
